@@ -16,7 +16,7 @@ jobs:
   verifies-a-good-example:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the action on two examples that should verify
         id: verify
         uses: ./
@@ -31,7 +31,7 @@ jobs:
   fails-on-a-broken-example:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the action on a program that must be rejected
         id: verify
         continue-on-error: true

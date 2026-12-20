@@ -4,6 +4,24 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Presentation, hygiene and type safety. No change to the language, the
+certificate format or what the checker accepts.
+
+- A new README front page: an animated banner (`docs/assets/banner.svg`), an
+  at-a-glance table, and a Mermaid diagram of the verify and check pipeline that
+  marks which stage is trusted and which is not.
+- The package now type checks cleanly with `mypy` (22 errors fixed, mostly
+  `object` annotations that should have been `int` or `Fraction`), and CI runs
+  it on every push.
+- The version lives in one place, `src/pcc/_version.py`; certificates now record
+  it by default instead of a second hard-coded copy. Three tests pin this down.
+- CI cancels superseded runs, caches pip and runs with read-only permissions.
+- Issue and pull request templates, Dependabot for the workflow actions, and a
+  `CITATION.cff` so GitHub shows how to cite the repository.
+- The committed `.coverage` data file is removed and ignored.
+
 ## [0.2.0] - 2026-12-20
 
 Two things that let other people use the lab, and nothing about the language.

@@ -9,6 +9,7 @@ corresponding analysis was replayed and passed.
 from __future__ import annotations
 
 import hashlib
+from fractions import Fraction
 from typing import Any
 
 from .errors import CheckError
@@ -24,7 +25,7 @@ def program_hash(source_text: str) -> str:
     return hashlib.sha256(source_text.encode("utf-8")).hexdigest()
 
 
-def claim_to_json(vc: VC, proof: list[tuple[int, object]] | None) -> dict[str, Any]:
+def claim_to_json(vc: VC, proof: list[tuple[int, Fraction]] | None) -> dict[str, Any]:
     claim: dict[str, Any] = {
         "id": vc.id,
         "kind": vc.kind,

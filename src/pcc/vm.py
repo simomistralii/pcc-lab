@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field
-from typing import TextIO
+from typing import Any, TextIO
 
 from .codegen import Bytecode
 from .errors import Trap
@@ -37,19 +37,20 @@ class VM:
         self.checks = code.checks if checks is None else checks
         self.max_steps = max_steps
         self.out = out if out is not None else sys.stdout
-        self.slots: list[object] = [0] * max(1, _slot_total(code))
-        self.stack: list[object] = []
+        # A slot holds an int, or a list of ints once ``newarr`` has run.
+        self.slots: list[Any] = [0] * max(1, _slot_total(code))
+        self.stack: list[int] = []
         self.output: list[str] = []
 
     def _element(
         self,
-        array: list,
+        array: list[int],
         idx: object,
         length: int,
         line: int,
         pc: int,
-        store: object | None = None,
-    ) -> object:
+        store: int | None = None,
+    ) -> int:
         if not isinstance(idx, int):
             raise Trap("array index is not an integer", line=line, pc=pc)
         if not 0 <= idx < length:
@@ -68,7 +69,7 @@ class VM:
             return store
         return array[idx]
 
-    def _top(self) -> object:
+    def _top(self) -> int:
         return self.stack[-1] if self.stack else 0
 
     def run(self, args: list[int] | None = None, entry: str | None = None) -> RunResult:
@@ -211,7 +212,7 @@ def _idiv(a: int, b: int) -> int:
     return q if (a >= 0) == (b >= 0) else -q
 
 
-def _compare(op: str, a: object, b: object) -> bool:
+def _compare(op: str, a: int, b: int) -> bool:
     if op == "lt":
         return a < b
     if op == "le":

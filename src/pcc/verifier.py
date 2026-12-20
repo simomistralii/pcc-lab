@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
+from ._version import __version__
 from .ast import Program
 from .certificate import build_certificate, claim_to_json
 from .errors import VerificationError
@@ -40,7 +42,7 @@ class Failure:
 class VerificationResult:
     program: Program
     claims: list[VC]
-    proofs: dict[str, list[tuple[int, object]]] = field(default_factory=dict)
+    proofs: dict[str, list[tuple[int, Fraction]]] = field(default_factory=dict)
     failures: list[Failure] = field(default_factory=list)
     certificate: dict | None = None
 
@@ -59,7 +61,7 @@ def verify_program(
     program: Program,
     source_text: str,
     source_name: str = "<source>",
-    tool_version: str = "0.2.0",
+    tool_version: str = __version__,
 ) -> VerificationResult:
     typecheck(program)
     claims = generate(program)
@@ -79,13 +81,13 @@ def verify_program(
 
 
 def verify_source(
-    source_text: str, source_name: str = "<source>", tool_version: str = "0.2.0"
+    source_text: str, source_name: str = "<source>", tool_version: str = __version__
 ) -> VerificationResult:
     program = parse_source(source_text, source_name)
     return verify_program(program, source_text, source_name, tool_version)
 
 
-def verify_file(path: str | Path, tool_version: str = "0.2.0") -> VerificationResult:
+def verify_file(path: str | Path, tool_version: str = __version__) -> VerificationResult:
     p = Path(path)
     text = p.read_text(encoding="utf-8")
     program = parse_file(p)

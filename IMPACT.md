@@ -16,8 +16,9 @@ an idea that Rattle implements at research scale.
 | Measure | Value |
 | --- | --- |
 | Version | 0.2.0 |
-| Tests | 240, all passing |
+| Tests | 246, all passing (recounted on 20 December 2026) |
 | Coverage of `src/pcc` | 92%, measured with `python -m pytest --cov=pcc --cov-report=term-missing` |
+| Type check | `mypy` reports no issues in `src/pcc`, run in CI |
 | Source lines (package) | about 3,400 |
 | Test lines | about 1,300 |
 | Examples that verify | 6, producing 92 claims in total |

@@ -461,7 +461,7 @@ def _calls_in_stmt(stmt: Stmt) -> list[Call]:
             visit(stmt.variant)
     elif isinstance(stmt, Assert):
         visit(stmt.cond)
-    elif isinstance(stmt, Print) or isinstance(stmt, Return) and stmt.value is not None:
+    elif isinstance(stmt, (Print, Return)) and stmt.value is not None:
         visit(stmt.value)
     elif isinstance(stmt, CallStmt):
         visit(stmt.call)

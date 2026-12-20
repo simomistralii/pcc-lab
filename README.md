@@ -1,14 +1,38 @@
-# pcc-lab
+<div align="center">
 
-**Proof-carrying code in miniature: a tiny language, a verifier that writes every claim down as a JSON certificate, and a checker small enough to read in one sitting that verifies the certificate without trusting the verifier.**
+<img src="docs/assets/banner.svg" alt="pcc-lab: a program goes into the verifier, which writes a certificate that a small independent checker accepts" width="100%">
+
+**A tiny language, a verifier that writes every claim down as a JSON certificate,<br>and a checker small enough to read in one sitting that verifies the certificate without trusting the verifier.**
 
 [![tests](https://github.com/simomistralii/pcc-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/simomistralii/pcc-lab/actions/workflows/ci.yml)
-[![pypi](https://img.shields.io/pypi/v/pcc-lab)](https://pypi.org/project/pcc-lab/)
-[![python](https://img.shields.io/pypi/pyversions/pcc-lab)](https://pypi.org/project/pcc-lab/)
-[![licence](https://img.shields.io/pypi/l/pcc-lab)](LICENSE)
+[![action self-test](https://github.com/simomistralii/pcc-lab/actions/workflows/action-selftest.yml/badge.svg)](https://github.com/simomistralii/pcc-lab/actions/workflows/action-selftest.yml)
+[![pypi](https://img.shields.io/pypi/v/pcc-lab?color=7c3aed)](https://pypi.org/project/pcc-lab/)
+[![python](https://img.shields.io/pypi/pyversions/pcc-lab?color=0891b2)](https://pypi.org/project/pcc-lab/)
+[![licence](https://img.shields.io/pypi/l/pcc-lab?color=334155)](LICENSE)
+<br>
 [![coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)](IMPACT.md#numbers)
+[![typed](https://img.shields.io/badge/types-mypy%20clean-2a6db2)](pyproject.toml)
+[![lint](https://img.shields.io/badge/lint-ruff-d7ff64?labelColor=261230)](https://github.com/astral-sh/ruff)
+[![dependencies](https://img.shields.io/badge/runtime%20dependencies-0-success)](pyproject.toml)
+[![checker](https://img.shields.io/badge/checker-154%20lines-22d3ee)](src/pcc/checker.py)
+
+[Try it](#try-it) · [How it works](#how-it-works) · [What it proves](#what-it-proves) · [What it does not prove](#what-it-does-not-prove) · [Compare](#how-it-compares) · [CI action](#use-it-in-your-ci) · [Docs](docs/walkthrough.md)
+
+</div>
+
+---
 
 ![pcc verify, then a tampered certificate rejected by the checker](docs/demo.gif)
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Input** | a program in a small imperative language with `requires`, `ensures`, `invariant` and `variant` clauses |
+| **Output** | a JSON certificate: one claim per safety obligation, each with a Farkas proof made of exact rational multipliers |
+| **Root of trust** | `pcc check`: the checker in `src/pcc/checker.py` (154 lines) and the arithmetic in `src/pcc/linear.py`, re-deriving every claim from the source |
+| **Not trusted** | the proof search; its output is re-checked, never believed |
+| **Footprint** | about 3,400 lines of Python, standard library only, 246 tests, 92% coverage |
 
 ## Try it
 
@@ -66,6 +90,43 @@ fn main() -> int {
 ```
 
 Fourteen claims come out of twenty lines. The two that matter for safety are `i@1 >= 0` and `i@1 <= 3`, the bounds of `a[i]`. The second one is proved by adding up three inequalities; `docs/certificates.md` does that sum by hand, and the checker does it with exact fractions. Read the versioned names as: `n@0` is the parameter as it arrived, `i@1` is `i` at the head of the loop, `i@2` is `i` after one turn of the body.
+
+## How it works
+
+```mermaid
+flowchart LR
+    src["source.pcc"]
+
+    subgraph verify["pcc verify"]
+        direction LR
+        front["lexer, parser,<br>type checker"] --> gen["claim generator<br>(vcgen)"] --> search["proof search<br>(Fourier–Motzkin)"]
+    end
+
+    cert[(".cert.json<br>claims + Farkas multipliers")]
+
+    subgraph check["pcc check: the root of trust"]
+        direction LR
+        refront["re-parse and<br>re-type-check"] --> regen["re-generate<br>every claim"] --> farkas["re-check each proof<br>with exact fractions"]
+    end
+
+    src --> front
+    search --> cert
+    src --> refront
+    cert --> farkas
+    farkas --> verdict{{"accepted / rejected"}}
+
+    classDef untrusted fill:#3b0764,stroke:#c084fc,color:#f5f3ff
+    classDef trusted fill:#052e1f,stroke:#34d399,color:#ecfdf5
+    class search untrusted
+    class farkas trusted
+```
+
+1. **Generate.** Symbolic execution with versioned variables turns every array access, division, call, loop and `assert` into a claim: a linear goal over the program's variables, with the facts that hold at that point as premises. Type and initialisation claims are checked by replaying those passes instead.
+2. **Search.** Fourier–Motzkin elimination looks for non-negative multipliers that combine the premises and the negated goal into a contradiction: no variables left and a constant `c < 0` that would have to satisfy `c >= 0`. This is the clever part, and it is the part nobody has to trust.
+3. **Write down.** Every claim and its multipliers go into the certificate, together with a SHA-256 of the source text.
+4. **Check.** `pcc check` hashes the source, regenerates the claims itself, ignores the certificate's summary and claim order, and verifies each combination with `fractions.Fraction`: every multiplier non-negative, every variable cancelled, a strictly negative constant left over. The checker never imports the prover.
+
+The checker reuses the same parser, type checker and claim generator as the verifier, so those stay in the trusted base. `docs/trusted-base.md` says exactly what that means and what it would take to remove it.
 
 ## What it proves
 
@@ -139,8 +200,8 @@ The repository ships a composite GitHub Action. It installs `pcc-lab`, runs `pcc
 ```
 src/pcc/          the language, the verifier, the checker, the compiler, the machine
 examples/         programs that verify, and programs rejected on purpose
-tests/            240 tests: parsers, provers, checkers, the machine, the CLI
-docs/             language, certificates, trusted base, walkthrough, comparison, demo.gif, CI and specs
+tests/            246 tests: parsers, provers, checkers, the machine, the CLI
+docs/             language, certificates, trusted base, walkthrough, comparison, demo.gif, banner, CI and specs
 editors/          TextMate grammar and a VS Code manifest for .pcc files
 bench/            verification timings, and the script that renders the demo
 ```

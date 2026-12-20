@@ -7,9 +7,10 @@ read.
 
 - Run the tests: `python -m pytest`.
 - Run the linter: `python -m ruff check src tests`.
+- Run the type checker: `python -m mypy`.
 - Install the package in editable mode: `pip install -e .[dev]`.
 
-Both commands must pass before a pull request is worth reviewing. CI runs them
+All three commands must pass before a pull request is worth reviewing. CI runs them
 on Python 3.10 through 3.14.
 
 ## What makes a good change

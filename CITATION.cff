@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use pcc-lab in teaching or writing, please cite it as below."
+title: "pcc-lab: proof-carrying code in miniature"
+abstract: >-
+  A tiny language, a verifier that writes every safety claim down as a JSON
+  certificate of Farkas proofs, and a small checker that re-derives the claims
+  from the source and verifies the certificate without trusting the verifier.
+type: software
+authors:
+  - given-names: Simo
+    family-names: Ka
+version: 0.2.0
+date-released: 2026-12-20
+license: MIT
+repository-code: "https://github.com/simomistralii/pcc-lab"
+keywords:
+  - proof-carrying code
+  - formal verification
+  - Farkas lemma
+  - education

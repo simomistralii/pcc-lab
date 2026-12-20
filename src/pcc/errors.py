@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 
 class PCCError(Exception):
     """Base class for every diagnostic this package raises."""
@@ -37,8 +39,8 @@ class TypeCheckError(PCCError):
 class VerificationError(PCCError):
     """Raised when a program cannot be certified."""
 
-    def __init__(self, failures: list[object], message: str = ""):
-        self.failures = failures
+    def __init__(self, failures: Sequence[object], message: str = ""):
+        self.failures = list(failures)
         first = failures[0] if failures else None
         line = getattr(first, "line", None)
         text = message or f"{len(failures)} claim(s) could not be proven"

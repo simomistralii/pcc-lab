@@ -9,6 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 
+#: Anything that converts to an exact :class:`Fraction` without rounding.
+Exact = int | Fraction
+
 
 def fmt_frac(value: Fraction) -> str:
     if value.denominator == 1:
@@ -21,7 +24,7 @@ class LinExpr:
 
     __slots__ = ("coeffs", "const")
 
-    def __init__(self, coeffs: dict[str, Fraction] | None = None, const: object = 0):
+    def __init__(self, coeffs: dict[str, Fraction] | None = None, const: Exact = 0):
         self.coeffs: dict[str, Fraction] = {}
         for name, coeff in (coeffs or {}).items():
             f = Fraction(coeff)
@@ -34,7 +37,7 @@ class LinExpr:
         return LinExpr({name: Fraction(1)})
 
     @staticmethod
-    def constant(value: object) -> LinExpr:
+    def constant(value: Exact) -> LinExpr:
         return LinExpr({}, value)
 
     def add(self, other: LinExpr) -> LinExpr:
@@ -49,7 +52,7 @@ class LinExpr:
     def neg(self) -> LinExpr:
         return LinExpr({name: -c for name, c in self.coeffs.items()}, -self.const)
 
-    def scale(self, factor: object) -> LinExpr:
+    def scale(self, factor: Exact) -> LinExpr:
         f = Fraction(factor)
         return LinExpr({name: c * f for name, c in self.coeffs.items()}, self.const * f)
 

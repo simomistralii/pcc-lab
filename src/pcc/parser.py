@@ -181,11 +181,11 @@ class Parser:
                 return Print(value, t.line)
             if t.value == "return":
                 self.take()
-                value = None
+                result: Expr | None = None
                 if not self.at_op(";"):
-                    value = self.parse_expr()
+                    result = self.parse_expr()
                 self.expect_op(";")
-                return Return(value, t.line)
+                return Return(result, t.line)
         return self.parse_assign_or_call()
 
     def parse_var_decl(self) -> VarDecl:

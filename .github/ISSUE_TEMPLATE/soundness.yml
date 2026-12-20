@@ -1,0 +1,37 @@
+name: Checker accepts a false claim
+description: The one bug that matters most. A certificate passes `pcc check` but a claim in it is not true.
+labels: ["soundness"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. `IMPACT.md` calls this the only failure mode that really matters, so it gets its own form.
+        Please attach everything needed to reproduce it without the verifier: the program and the certificate.
+  - type: textarea
+    id: program
+    attributes:
+      label: The program (.pcc)
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: certificate
+    attributes:
+      label: The certificate (.cert.json)
+      description: The checker should be run on exactly this file.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: why-false
+    attributes:
+      label: Which claim is false, and why
+      description: For example an input or an execution of `pcc run` that breaks the claim.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of `pcc --version`
+    validations:
+      required: true

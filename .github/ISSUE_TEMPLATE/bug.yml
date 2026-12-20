@@ -1,0 +1,29 @@
+name: Bug report
+description: Something else is wrong, for example a crash, a confusing message or a true claim that is not proven.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran and its full output.
+      render: console
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: program
+    attributes:
+      label: The smallest program that shows it
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Output of `pcc --version` and `python --version`
+    validations:
+      required: true

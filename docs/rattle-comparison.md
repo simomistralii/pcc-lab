@@ -32,7 +32,7 @@ None of that is what this repository does. Side by side:
 | Logic | dependent type theory (AnTT) | linear integer arithmetic |
 | Where the proof ends | at the bytes, through a verified backend and a model of x86 and Linux | at the source; the compiler is trusted |
 | Trusted base | the compiler frontend, the AnTT kernel, and the model's match with real hardware, as its threat model lists | parser, type checker, claim generator, about forty lines of arithmetic, the compiler |
-| Proof checker | AnTT | `pcc/checker.py`, 154 lines |
+| Proof checker | AnTT | `pcc/checker.py`, 167 lines |
 | Arrays | a real theory | none: reads are opaque values, and array facts are rejected in invariants |
 | Machine model | x86-64 and Linux, executable | unbounded integers, fixed arrays, no operating system |
 | Speed | debug builds ten times faster than Rust is a stated goal, with under 100 ms from an edit to a binary | 1 to 16 ms to verify the examples in this repository |

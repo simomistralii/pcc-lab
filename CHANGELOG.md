@@ -6,8 +6,34 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
-Presentation, hygiene and type safety. No change to the language, the
-certificate format or what the checker accepts.
+End-to-end tests, and the bugs they found. No change to the language or the
+certificate format; the checker now accepts less.
+
+- **Fixed a soundness hole in the checker.** A claim with an arithmetic goal
+  (bounds, divzero, requires, ensures, invariant, variant, assert) was accepted
+  if its proof said `{"rule": "replay", "verdict": "pass"}`, so a forged
+  certificate made only of replay entries was accepted for a program the
+  verifier rejects, such as `examples/invalid/out_of_bounds.pcc`. Only claims
+  without a goal (`type`, `init`, `termination`) may be replayed now.
+- The checker rejects, instead of crashing on, claim ids and kinds that are not
+  strings and premises that are not a list of strings; it refuses multipliers
+  not written `p` or `p/q` (an exponent such as `1e999999999` used to hang it)
+  and a `certificate_version` of `true`.
+- `pcc verify` and `pcc compile` report an output path that cannot be written as
+  an input error (exit 2) instead of a traceback; every command does the same for
+  a source or certificate that is not UTF-8 text.
+- `pcc run --entry` on a function with parameters but no `--args` is refused
+  instead of running it on zeros, and `--max-steps` must be a positive integer.
+- The GitHub Action names each glob that matches nothing with its own
+  `::error::no files matched` annotation, and its self-test now runs a third job
+  on a glob that matches nothing.
+- `tests/test_e2e.py`, 95 tests: the whole pipeline as a separate process, the
+  README and walkthrough output checked against the tool, the tamper script, the
+  action's verify step run as the action runs it, forged and malformed
+  certificates through `pcc check`, and bad input on every command.
+
+Presentation, hygiene and type safety, earlier in this release cycle. No change
+to the language or the certificate format.
 
 - A new README front page: an animated banner (`docs/assets/banner.svg`), an
   at-a-glance table, and a Mermaid diagram of the verify and check pipeline that

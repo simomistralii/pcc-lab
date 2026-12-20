@@ -59,6 +59,12 @@ runs:
         # Unquoted on purpose: the caller passes a space separated list, and the
         # shell is what expands the globs in it.
         for f in $PCC_PATHS; do
+          # A glob that matches nothing stays as the literal pattern.
+          if [ ! -e "$f" ]; then
+            echo "::error::no files matched: $f"
+            failed=1
+            continue
+          fi
           matched=$((matched + 1))
           cert="$(mktemp --suffix=.cert.json)"
           if out=$(pcc verify "$f" -o "$cert" $PCC_EXTRA_ARGS 2>&1); then

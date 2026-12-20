@@ -44,3 +44,20 @@ jobs:
         run: |
           echo "::error::the action passed a program it should have rejected"
           exit 1
+
+  fails-when-nothing-matches:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the action on a glob that matches no file
+        id: verify
+        continue-on-error: true
+        uses: ./
+        with:
+          version: local
+          paths: no-such-folder/*.pcc
+      - name: The action must have failed
+        if: steps.verify.outcome != 'failure'
+        run: |
+          echo "::error::the action passed although no file matched"
+          exit 1

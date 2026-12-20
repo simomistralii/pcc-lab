@@ -12,11 +12,11 @@
 [![python](https://img.shields.io/pypi/pyversions/pcc-lab?color=0891b2)](https://pypi.org/project/pcc-lab/)
 [![licence](https://img.shields.io/pypi/l/pcc-lab?color=334155)](LICENSE)
 <br>
-[![coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)](IMPACT.md#numbers)
+[![coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](IMPACT.md#numbers)
 [![typed](https://img.shields.io/badge/types-mypy%20clean-2a6db2)](pyproject.toml)
 [![lint](https://img.shields.io/badge/lint-ruff-d7ff64?labelColor=261230)](https://github.com/astral-sh/ruff)
 [![dependencies](https://img.shields.io/badge/runtime%20dependencies-0-success)](pyproject.toml)
-[![checker](https://img.shields.io/badge/checker-154%20lines-22d3ee)](src/pcc/checker.py)
+[![checker](https://img.shields.io/badge/checker-167%20lines-22d3ee)](src/pcc/checker.py)
 
 [Try it](#try-it) · [How it works](#how-it-works) · [What it proves](#what-it-proves) · [What it does not prove](#what-it-does-not-prove) · [Compare](#how-it-compares) · [CI action](#use-it-in-your-ci) · [Docs](docs/walkthrough.md)
 
@@ -32,9 +32,9 @@
 | --- | --- |
 | **Input** | a program in a small imperative language with `requires`, `ensures`, `invariant` and `variant` clauses |
 | **Output** | a JSON certificate: one claim per safety obligation, each with a Farkas proof made of exact rational multipliers |
-| **Root of trust** | `pcc check`: the checker in `src/pcc/checker.py` (154 lines) and the arithmetic in `src/pcc/linear.py`. It re-derives each listed claim and shares the claim generator with the verifier, so it checks that every listed obligation is discharged, not which obligations a program has |
+| **Root of trust** | `pcc check`: the checker in `src/pcc/checker.py` (167 lines) and the arithmetic in `src/pcc/linear.py`. It re-derives each listed claim and shares the claim generator with the verifier, so it checks that every listed obligation is discharged, not which obligations a program has |
 | **Not trusted** | the proof search; its output is re-checked, never believed |
-| **Footprint** | about 3,400 lines of Python, standard library only, 246 tests, 92% coverage |
+| **Footprint** | about 3,400 lines of Python, standard library only, 341 tests, 93% coverage |
 
 ## Try it
 
@@ -168,7 +168,7 @@ Four tools that do this for real, and this one. Every claim in the table is take
 | [Dafny](https://dafny.org/) | verification-aware programming language, compiles to C#, Go, Python, Java and JavaScript | functional correctness against specifications | an SMT solver; the Z3 executable ships with Dafny | the verifier, the SMT solver, and the translation into it |
 | [Why3](https://www.why3.org/) | platform for deductive verification, with its own language WhyML | functional correctness; extracts correct-by-construction OCaml | external automated and interactive theorem provers | those external provers |
 | [Frama-C](https://frama-c.com/fc-plugins/wp.html) (WP plugin) | analysis platform for C | that ACSL contracts hold for all executions of the C code | weakest-precondition conditions discharged by external provers and proof assistants (Alt-Ergo, Coq, Z3, CVC4, anything Why3 supports) | the provers, and the model of C |
-| **pcc-lab** | a teaching language in about 3,400 lines of Python | safety and termination, not functional correctness | Farkas certificates re-checked by a 154-line checker with exact fractions | the parser, the type checker, the claim generator, the compiler, and the toy machine |
+| **pcc-lab** | a teaching language in about 3,400 lines of Python | safety and termination, not functional correctness | Farkas certificates re-checked by a 167-line checker with exact fractions | the parser, the type checker, the claim generator, the compiler, and the toy machine |
 
 Every tool in that table proves more than this one, and each has been used on real programs. The one axis where this lab is different is that the artifact carries a proof a third party can re-check with no solver in the loop, and the checker fits on a screen. That is a teaching property, not a research result. None of those tools is trying to be small, and this one is not trying to be useful on real code.
 
@@ -202,7 +202,7 @@ The repository ships a composite GitHub Action. It installs `pcc-lab`, runs `pcc
 ```
 src/pcc/          the language, the verifier, the checker, the compiler, the machine
 examples/         programs that verify, and programs rejected on purpose
-tests/            246 tests: parsers, provers, checkers, the machine, the CLI
+tests/            341 tests: parsers, provers, checkers, the machine, the CLI, end to end
 docs/             language, certificates, trusted base, walkthrough, comparison, demo.gif, banner, CI and specs
 editors/          TextMate grammar and a VS Code manifest for .pcc files
 bench/            verification timings, and the script that renders the demo

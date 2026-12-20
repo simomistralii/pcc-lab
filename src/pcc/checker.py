@@ -13,6 +13,7 @@ a different, valid proof.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from fractions import Fraction
 
@@ -39,9 +40,18 @@ class CheckReport:
         return "\n".join(lines)
 
 
+# The verifier writes multipliers as "p" or "p/q". Anything else, such as an
+# exponent ("1e999999999"), is refused before Fraction can be asked to expand it,
+# and so is a number longer than Python's own default limit for int parsing.
+_MULT = re.compile(r"-?[0-9]+(/[0-9]+)?")
+_MULT_MAX_CHARS = 4300
+
+
 def _parse_mult(text: object) -> Fraction:
     if not isinstance(text, str):
         raise CheckError(f"multiplier {text!r} is not a string")
+    if len(text) > _MULT_MAX_CHARS or not _MULT.fullmatch(text):
+        raise CheckError(f"multiplier {text!r} is not a rational number written p or p/q")
     try:
         return Fraction(text)
     except (ValueError, ZeroDivisionError) as exc:
@@ -115,6 +125,9 @@ def check_certificate(source_text: str, certificate: object, source_name: str = 
             continue
         proof = entry["proof"]
         if proof["rule"] == "replay":
+            if claim.goal is not None:
+                errors.append(f"{claim_id}: an arithmetic claim needs a Farkas proof, not a replay")
+                continue
             if proof.get("verdict") != "pass":
                 errors.append(f"{claim_id}: replay claim does not record a pass")
                 continue

@@ -44,7 +44,8 @@ Outputs:
 5. Exit non-zero if any file failed.
 
 A path that matches nothing is a failure, not a pass: a CI step that silently
-verifies zero files is worse than no CI step.
+verifies zero files is worse than no CI step. Each glob that matches nothing gets
+its own `::error::no files matched` annotation, even when other globs match.
 
 ## Marketplace
 
@@ -60,7 +61,12 @@ step for the account owner.
 - `tests/test_action.py` checks the manifest's required keys, that its default
   version matches `pyproject.toml`, and that the action's shell logic treats a
   failing program as a failure.
-- `.github/workflows/action-selftest.yml` runs the action for real, twice: once
-  on an example that verifies and once on `examples/invalid/out_of_bounds.pcc`,
-  where the job must fail. The second job is the one that proves the action
-  cannot pass a broken program.
+- `tests/test_e2e.py` runs the verify step's own shell script, read out of
+  `action.yml`, against real files: it adds up the claims of several files,
+  fails when one file does not verify, fails when a glob matches nothing (alone
+  or beside globs that do), and fails when given no paths.
+- `.github/workflows/action-selftest.yml` runs the action for real, three times:
+  once on an example that verifies, once on `examples/invalid/out_of_bounds.pcc`,
+  where the job must fail, and once on a glob that matches nothing, where the job
+  must fail too. The second job is the one that proves the action cannot pass a
+  broken program.

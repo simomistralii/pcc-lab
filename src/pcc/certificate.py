@@ -74,7 +74,7 @@ def validate_shape(cert: object) -> dict[str, Any]:
     if not isinstance(cert, dict):
         raise CheckError("the certificate is not a JSON object")
     version = cert.get("certificate_version")
-    if version != CERTIFICATE_VERSION:
+    if isinstance(version, bool) or version != CERTIFICATE_VERSION:
         raise CheckError(
             f"unsupported certificate version {version!r}; "
             f"this checker understands version {CERTIFICATE_VERSION}"
@@ -94,6 +94,12 @@ def validate_shape(cert: object) -> dict[str, Any]:
         for key in ("id", "kind", "line", "goal", "premises", "proof"):
             if key not in claim:
                 raise CheckError(f"a claim is missing the '{key}' field")
+        if not isinstance(claim["id"], str) or not isinstance(claim["kind"], str):
+            raise CheckError("a claim's 'id' and 'kind' must be strings")
+        if not isinstance(claim["premises"], list) or not all(
+            isinstance(premise, str) for premise in claim["premises"]
+        ):
+            raise CheckError(f"claim {claim['id']!r} has premises that are not a list of strings")
         if claim["id"] in seen:
             raise CheckError(f"duplicate claim id {claim['id']!r}")
         seen.add(claim["id"])

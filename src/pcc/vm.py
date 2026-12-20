@@ -77,11 +77,13 @@ class VM:
         info = self.code.functions.get(name)
         if info is None:
             raise Trap(f"no function named '{name}' in the bytecode")
-        if args:
-            if len(args) != len(info["params"]):
-                raise Trap(f"'{name}' takes {len(info['params'])} argument(s)")
-            for slot, value in zip(info["params"], args, strict=False):
-                self.slots[slot] = int(value)
+        # A missing argument list is an empty one: a function with parameters is
+        # never run on zeros it did not ask for.
+        args = [] if args is None else args
+        if len(args) != len(info["params"]):
+            raise Trap(f"'{name}' takes {len(info['params'])} argument(s)")
+        for slot, value in zip(info["params"], args, strict=True):
+            self.slots[slot] = int(value)
         return_pc: list[int] = []
         pc = info["entry"] if entry else 0
         steps = 0

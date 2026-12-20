@@ -16,13 +16,13 @@ an idea that Rattle implements at research scale.
 | Measure | Value |
 | --- | --- |
 | Version | 0.2.0 |
-| Tests | 246, all passing (recounted on 20 December 2026) |
-| Coverage of `src/pcc` | 92%, measured with `python -m pytest --cov=pcc --cov-report=term-missing` |
+| Tests | 341, all passing (recounted on 20 December 2026) |
+| Coverage of `src/pcc` | 93%, measured with `python -m pytest --cov=pcc --cov-report=term-missing` |
 | Type check | `mypy` reports no issues in `src/pcc`, run in CI |
 | Source lines (package) | about 3,400 |
-| Test lines | about 1,300 |
+| Test lines | about 2,300 |
 | Examples that verify | 6, producing 92 claims in total |
-| Examples rejected on purpose | 7, one per restriction the verifier enforces |
+| Examples rejected on purpose | 8, one per restriction the verifier enforces |
 | Dependencies | none outside the Python standard library |
 | Supported Python | 3.10 to 3.14 |
 | Verification time on the examples | 1 to 16 ms per program |

@@ -97,7 +97,8 @@ so can the checker, in about forty lines.
 `pcc check source.pcc certificate.json`:
 
 1. Rejects a malformed certificate before reading anything else: wrong version,
-   missing hash, duplicate claim ids, unknown proof rule, malformed terms.
+   missing hash, duplicate claim ids, claim ids or kinds that are not strings,
+   premises that are not a list of strings, unknown proof rule, malformed terms.
 2. Hashes the source and compares it with `source.sha256`. A certificate is
    about exactly one program text.
 3. Parses and type checks the source. If that fails, the certificate cannot be
@@ -107,8 +108,11 @@ so can the checker, in about forty lines.
 5. Compares the claim set exactly: a missing claim is an error, and so is a
    claim the program does not need.
 6. For every claim, compares kind, goal and premises with its own regeneration,
-   then verifies the proof: replay claims must record a pass, and Farkas claims
-   must satisfy the three conditions above, computed with `fractions.Fraction`.
+   then verifies the proof. Only a claim with no arithmetic goal (`type`,
+   `init`, `termination`) may be a replay claim, and it must record a pass; a
+   claim with a goal must carry a Farkas proof. Multipliers must be written `p`
+   or `p/q`, and must satisfy the three conditions above, computed with
+   `fractions.Fraction`.
 
 It never runs the verifier's proof search, and `pcc/checker.py` does not import
 `pcc/prover.py` or `pcc/verifier.py`. There is a test that reads the module's

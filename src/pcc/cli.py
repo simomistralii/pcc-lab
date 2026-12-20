@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .certificate import program_hash
 from .checker import check_certificate
 from .codegen import compile_program
 from .errors import PCCError, Trap
@@ -49,7 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--entry", help="function to run (default: main)")
     p_run.add_argument("--args", help="comma-separated integer arguments")
     p_run.add_argument("--no-checks", action="store_true", help="omit bounds and division checks")
-    p_run.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
+    p_run.add_argument("--max-steps", type=_positive_int, default=DEFAULT_MAX_STEPS)
     p_run.set_defaults(func=cmd_run)
 
     p_compile = sub.add_parser("compile", help="compile to toy bytecode (JSON)")
@@ -66,17 +65,42 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not an integer") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a positive integer")
+    return value
+
+
 def _fail(message: str) -> int:
     print(f"error: {message}", file=sys.stderr)
     return EXIT_INPUT
+
+
+def _cannot_read(path: str, exc: OSError | UnicodeDecodeError) -> int:
+    if isinstance(exc, UnicodeDecodeError):
+        return _fail(f"cannot read {path}: it is not UTF-8 text")
+    return _fail(f"cannot read {path}: {exc.strerror or exc}")
+
+
+def _write(path: Path, payload: str) -> str | None:
+    """Write a file; return an error message instead of raising."""
+    try:
+        path.write_text(payload, encoding="utf-8")
+    except OSError as exc:
+        return f"cannot write {path}: {exc.strerror or exc}"
+    return None
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
     start = time.perf_counter()
     try:
         result = verify_file(args.file, __version__)
-    except OSError as exc:
-        return _fail(f"cannot read {args.file}: {exc.strerror or exc}")
+    except (OSError, UnicodeDecodeError) as exc:
+        return _cannot_read(args.file, exc)
     except PCCError as exc:
         return _fail(exc.render())
     elapsed = (time.perf_counter() - start) * 1000
@@ -106,7 +130,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
         return EXIT_FAILED
     assert result.certificate is not None
     output = Path(args.output) if args.output else Path(str(args.file) + ".cert.json")
-    output.write_text(json.dumps(result.certificate, indent=2) + "\n", encoding="utf-8")
+    problem = _write(output, json.dumps(result.certificate, indent=2) + "\n")
+    if problem is not None:
+        return _fail(problem)
     if args.json:
         print(
             json.dumps(
@@ -115,7 +141,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
                     "claims": len(result.claims),
                     "by_kind": result.by_kind(),
                     "certificate": str(output),
-                    "sha256": program_hash(Path(args.file).read_text(encoding="utf-8")),
+                    "sha256": result.certificate["source"]["sha256"],
                     "milliseconds": round(elapsed, 2),
                 },
                 indent=2,
@@ -134,9 +160,14 @@ def cmd_verify(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     try:
         source = Path(args.file).read_text(encoding="utf-8")
-        certificate = json.loads(Path(args.certificate).read_text(encoding="utf-8"))
-    except OSError as exc:
-        return _fail(f"cannot read input: {exc}")
+    except (OSError, UnicodeDecodeError) as exc:
+        return _cannot_read(args.file, exc)
+    try:
+        text = Path(args.certificate).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return _cannot_read(args.certificate, exc)
+    try:
+        certificate = json.loads(text)
     except json.JSONDecodeError as exc:
         return _fail(f"the certificate is not valid JSON: {exc}")
     report = check_certificate(source, certificate, args.file)
@@ -156,8 +187,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     try:
         program = parse_file(args.file)
         typecheck(program)
-    except OSError as exc:
-        return _fail(f"cannot read {args.file}: {exc.strerror or exc}")
+    except (OSError, UnicodeDecodeError) as exc:
+        return _cannot_read(args.file, exc)
     except PCCError as exc:
         return _fail(exc.render())
     code = compile_program(program, checks=not args.no_checks)
@@ -186,14 +217,16 @@ def cmd_compile(args: argparse.Namespace) -> int:
     try:
         program = parse_file(args.file)
         typecheck(program)
-    except OSError as exc:
-        return _fail(f"cannot read {args.file}: {exc.strerror or exc}")
+    except (OSError, UnicodeDecodeError) as exc:
+        return _cannot_read(args.file, exc)
     except PCCError as exc:
         return _fail(exc.render())
     code = compile_program(program, checks=not args.no_checks)
     payload = json.dumps(code.to_json(), indent=2) + "\n"
     if args.output:
-        Path(args.output).write_text(payload, encoding="utf-8")
+        problem = _write(Path(args.output), payload)
+        if problem is not None:
+            return _fail(problem)
         print(f"wrote {len(code.instructions)} instructions to {args.output}")
     else:
         print(payload, end="")
@@ -205,8 +238,8 @@ def cmd_explain(args: argparse.Namespace) -> int:
         program = parse_file(args.file)
         typecheck(program)
         claims = generate(program)
-    except OSError as exc:
-        return _fail(f"cannot read {args.file}: {exc.strerror or exc}")
+    except (OSError, UnicodeDecodeError) as exc:
+        return _cannot_read(args.file, exc)
     except PCCError as exc:
         return _fail(exc.render())
     if args.json:

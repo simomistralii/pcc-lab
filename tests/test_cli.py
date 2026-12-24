@@ -88,6 +88,29 @@ def test_run_prints_the_return_value(capsys):
     assert "returned 6" in capsys.readouterr().out
 
 
+def test_run_json_captures_program_output(capsys):
+    code = main(["run", str(EXAMPLES / "sum.pcc"), "--json"])
+    assert code == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    result = json.loads(captured.out)
+    assert result["value"] == 10
+    assert result["steps"] > 0
+    assert result["output"] == ["10"]
+
+
+def test_run_json_trap_after_print(tmp_path, capsys):
+    source = tmp_path / "trap.pcc"
+    source.write_text("fn main() -> int { print(42); return 1 / 0; }", encoding="utf-8")
+    code = main(["run", str(source), "--json"])
+    assert code == 1
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    result = json.loads(captured.out)
+    assert list(result) == ["error"]
+    assert "division by zero" in result["error"]
+
+
 def test_run_reports_traps(capsys):
     code = main(["run", str(INVALID / "div_by_zero.pcc")])
     assert code == 1

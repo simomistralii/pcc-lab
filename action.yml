@@ -13,7 +13,7 @@ inputs:
   version:
     description: pcc-lab version to install from PyPI, or "local" to install the checked out repository.
     required: false
-    default: 0.3.0
+    default: 0.4.0
   python-version:
     description: Python version used by the action.
     required: false

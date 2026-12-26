@@ -4,6 +4,24 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-26
+
+A machine-readable result for `pcc run`, contributed from outside. No change to
+the language, the certificate format or the trusted base.
+
+- **`pcc run --json` writes one object to stdout**: `{"value": ..., "steps": ...,
+  "output": [...]}`, where `output` holds the lines the program printed. A
+  program that prints and then traps yields only `{"error": "..."}` and exit 1,
+  so a script never has to pick the JSON out of the program's own output. Without
+  the flag nothing changes: output streams as it runs and the summary line is
+  printed as before. Contributed by
+  [@zakehowell](https://github.com/zakehowell) in
+  [#12](https://github.com/simomistralii/pcc-lab/pull/12) against issue #4, with
+  two regression tests that fail on 0.3.0 and pass here.
+- Usage errors still go to stderr as text with exit 2 under `--json`, because
+  they fail before anything runs: exit 2 means it never ran, exit 1 with a JSON
+  object means it ran and trapped.
+
 ## [0.3.0] - 2026-12-26
 
 A CI affordance for `pcc check`, contributed from outside. No change to the

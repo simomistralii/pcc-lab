@@ -52,7 +52,9 @@ file. Nothing is uploaded anywhere; verification happens on the runner.
 
 - It does not run `pcc check` on a stored certificate. If you want the second,
   independent check in CI, add a step that runs `pcc check` yourself; the action
-  keeps one job: proving.
+  keeps one job: proving. Use `pcc check source.pcc certificate.json --quiet`
+  to suppress the success message while keeping failure reports and exit codes.
+  If you also pass `--json`, the JSON report takes precedence.
 - It does not cache the install, publish certificates, or run the toy machine.
 - It is not on the GitHub Marketplace yet. Marketplace listing is free, but the
   switch lives in the web release form and needs the account owner to accept the

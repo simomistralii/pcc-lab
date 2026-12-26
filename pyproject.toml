@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pcc-lab"
-version = "0.2.1"
+version = "0.3.0"
 description = "A tiny proof-carrying code lab: a language, a compiler, and a verifier that emits machine-checkable certificates."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -4,6 +4,23 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-26
+
+A CI affordance for `pcc check`, contributed from outside. No change to the
+language, the certificate format or the trusted base.
+
+- **`pcc check --quiet` prints nothing when a certificate is accepted**, and
+  still prints the whole rejection report and exits 1 when it is not, so a green
+  CI step stays quiet while a red one still says why. With `--json` the JSON
+  report wins, since a machine is reading. Contributed by
+  [@senarais](https://github.com/senarais) in
+  [#13](https://github.com/simomistralii/pcc-lab/pull/13) against issue #3: four
+  regression tests that fail on 0.2.1 and pass here, and the flag is documented
+  in `docs/github-action.md`.
+- The repository now publishes itself: `.github/workflows/release.yml` builds,
+  checks the tag, `pyproject.toml`, `pcc.__version__` and the first CHANGELOG
+  heading agree, and uploads to PyPI when a release is published.
+
 ## [0.2.1] - 2026-12-21
 
 A soundness fix, and the tests that found it. No change to the language or the
@@ -20,6 +37,9 @@ certificate format.
 - Multipliers are parsed against a strict `p` or `p/q` pattern with a length
   limit, so an exponent such as `1e999999999` is refused before `Fraction` is
   asked to expand it.
+- The checker rejects, instead of crashing on, claim ids and kinds that are not
+  strings, premises that are not a list of strings, and a `certificate_version`
+  of `true`.
 - Malformed certificates no longer crash or hang; unwritable and non-UTF-8 files
   produce diagnostics instead of tracebacks; `pcc run` no longer runs a function
   on zeros when `--args` is missing; the GitHub Action says clearly when a glob
@@ -27,50 +47,16 @@ certificate format.
 - `tests/test_e2e.py` runs the workflows a user runs, as separate processes,
   including the action's verify step, forged and malformed certificates, and the
   README's own output.
-
-## [Unreleased]
-
-End-to-end tests, and the bugs they found. No change to the language or the
-certificate format; the checker now accepts less.
-
-- **Fixed a soundness hole in the checker.** A claim with an arithmetic goal
-  (bounds, divzero, requires, ensures, invariant, variant, assert) was accepted
-  if its proof said `{"rule": "replay", "verdict": "pass"}`, so a forged
-  certificate made only of replay entries was accepted for a program the
-  verifier rejects, such as `examples/invalid/out_of_bounds.pcc`. Only claims
-  without a goal (`type`, `init`, `termination`) may be replayed now.
-- The checker rejects, instead of crashing on, claim ids and kinds that are not
-  strings and premises that are not a list of strings; it refuses multipliers
-  not written `p` or `p/q` (an exponent such as `1e999999999` used to hang it)
-  and a `certificate_version` of `true`.
-- `pcc verify` and `pcc compile` report an output path that cannot be written as
-  an input error (exit 2) instead of a traceback; every command does the same for
-  a source or certificate that is not UTF-8 text.
-- `pcc run --entry` on a function with parameters but no `--args` is refused
-  instead of running it on zeros, and `--max-steps` must be a positive integer.
-- The GitHub Action names each glob that matches nothing with its own
-  `::error::no files matched` annotation, and its self-test now runs a third job
-  on a glob that matches nothing.
-- `tests/test_e2e.py`, 95 tests: the whole pipeline as a separate process, the
-  README and walkthrough output checked against the tool, the tamper script, the
-  action's verify step run as the action runs it, forged and malformed
-  certificates through `pcc check`, and bad input on every command.
-
-Presentation, hygiene and type safety, earlier in this release cycle. No change
-to the language or the certificate format.
-
-- A new README front page: an animated banner (`docs/assets/banner.svg`), an
-  at-a-glance table, and a Mermaid diagram of the verify and check pipeline that
-  marks which stage is trusted and which is not.
-- The package now type checks cleanly with `mypy` (22 errors fixed, mostly
-  `object` annotations that should have been `int` or `Fraction`), and CI runs
-  it on every push.
-- The version lives in one place, `src/pcc/_version.py`; certificates now record
-  it by default instead of a second hard-coded copy. Three tests pin this down.
-- CI cancels superseded runs, caches pip and runs with read-only permissions.
-- Issue and pull request templates, Dependabot for the workflow actions, and a
-  `CITATION.cff` so GitHub shows how to cite the repository.
-- The committed `.coverage` data file is removed and ignored.
+- Presentation, hygiene and type safety, earlier in this release cycle: a README
+  front page with a banner (`docs/assets/banner.svg`), an at-a-glance table and a
+  Mermaid diagram of the verify and check pipeline that marks which stage is
+  trusted and which is not; the package type checks cleanly with `mypy` (22
+  errors fixed) and CI runs it on every push; the version lives in one place,
+  `src/pcc/_version.py`, and certificates record it by default instead of a
+  second hard-coded copy, pinned by three tests; CI cancels superseded runs,
+  caches pip and runs with read-only permissions; issue and pull request
+  templates, Dependabot for the workflow actions, and a `CITATION.cff`; the
+  committed `.coverage` data file is removed and ignored.
 
 ## [0.2.0] - 2026-12-20
 

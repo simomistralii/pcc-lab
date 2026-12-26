@@ -11,8 +11,8 @@ type: software
 authors:
   - given-names: Simo
     family-names: Ka
-version: 0.2.0
-date-released: 2026-12-20
+version: 0.3.0
+date-released: 2026-12-26
 license: MIT
 repository-code: "https://github.com/simomistralii/pcc-lab"
 keywords:

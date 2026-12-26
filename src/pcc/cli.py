@@ -41,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("file")
     p_check.add_argument("certificate")
     p_check.add_argument("--json", action="store_true")
+    p_check.add_argument("--quiet", action="store_true", help="suppress successful text output")
     p_check.set_defaults(func=cmd_check)
 
     p_run = sub.add_parser("run", help="compile and run a program")
@@ -178,7 +179,7 @@ def cmd_check(args: argparse.Namespace) -> int:
                 indent=2,
             )
         )
-    else:
+    elif not args.quiet or not report.ok:
         print(report.render())
     return EXIT_OK if report.ok else EXIT_FAILED
 

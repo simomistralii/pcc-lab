@@ -69,6 +69,53 @@ def test_check_rejects_tampering(tmp_path, capsys):
     assert "rejected" in capsys.readouterr().out
 
 
+def test_check_quiet_accepts_without_output(tmp_path, capsys):
+    cert = tmp_path / "sum.cert.json"
+    assert main(["verify", str(EXAMPLES / "sum.pcc"), "-o", str(cert)]) == 0
+    capsys.readouterr()
+    code = main(["check", str(EXAMPLES / "sum.pcc"), str(cert), "--quiet"])
+    result = capsys.readouterr()
+    assert code == 0
+    assert result.out == ""
+    assert result.err == ""
+
+
+def test_check_quiet_preserves_rejection_report(tmp_path, capsys):
+    cert = tmp_path / "sum.cert.json"
+    assert main(["verify", str(EXAMPLES / "sum.pcc"), "-o", str(cert)]) == 0
+    payload = json.loads(cert.read_text())
+    payload["claims"][0]["kind"] = "assert"
+    cert.write_text(json.dumps(payload))
+    capsys.readouterr()
+
+    regular_code = main(["check", str(EXAMPLES / "sum.pcc"), str(cert)])
+    regular = capsys.readouterr()
+    quiet_code = main(["check", str(EXAMPLES / "sum.pcc"), str(cert), "--quiet"])
+    quiet = capsys.readouterr()
+    assert regular_code == quiet_code == 1
+    assert "rejected" in quiet.out
+    assert quiet == regular
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_check_json_takes_precedence_over_quiet(tmp_path, capsys, accepted):
+    cert = tmp_path / "sum.cert.json"
+    assert main(["verify", str(EXAMPLES / "sum.pcc"), "-o", str(cert)]) == 0
+    if not accepted:
+        payload = json.loads(cert.read_text())
+        payload["claims"][0]["kind"] = "assert"
+        cert.write_text(json.dumps(payload))
+    capsys.readouterr()
+
+    regular_code = main(["check", str(EXAMPLES / "sum.pcc"), str(cert), "--json"])
+    regular = capsys.readouterr()
+    quiet_code = main(["check", str(EXAMPLES / "sum.pcc"), str(cert), "--quiet", "--json"])
+    quiet = capsys.readouterr()
+    assert regular_code == quiet_code == (0 if accepted else 1)
+    assert json.loads(quiet.out)["ok"] is accepted
+    assert quiet == regular
+
+
 def test_check_missing_file(capsys):
     code = main(["check", str(EXAMPLES / "sum.pcc"), "/nope.json"])
     assert code == 2

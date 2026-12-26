@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 import time
+from io import StringIO
 from pathlib import Path
 
 from . import __version__
@@ -50,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--args", help="comma-separated integer arguments")
     p_run.add_argument("--no-checks", action="store_true", help="omit bounds and division checks")
     p_run.add_argument("--max-steps", type=_positive_int, default=DEFAULT_MAX_STEPS)
+    p_run.add_argument("--json", action="store_true", help="capture output in a JSON result")
     p_run.set_defaults(func=cmd_run)
 
     p_compile = sub.add_parser("compile", help="compile to toy bytecode (JSON)")
@@ -206,11 +208,18 @@ def cmd_run(args: argparse.Namespace) -> int:
             entry=args.entry,
             checks=not args.no_checks,
             max_steps=args.max_steps,
+            out=StringIO() if args.json else None,
         )
     except Trap as exc:
-        print(f"trap: {exc.render()}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"error": exc.render()}))
+        else:
+            print(f"trap: {exc.render()}", file=sys.stderr)
         return EXIT_FAILED
-    print(f"returned {result.value} after {result.steps} steps")
+    if args.json:
+        print(json.dumps({"value": result.value, "steps": result.steps, "output": result.output}))
+    else:
+        print(f"returned {result.value} after {result.steps} steps")
     return EXIT_OK
 
 

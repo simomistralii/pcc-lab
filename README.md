@@ -178,6 +178,16 @@ Sources, read on 19 December 2026: the [Rattle repository](https://github.com/an
 
 `docs/walkthrough.md` takes `examples/walkthrough.pcc` from source to certificate to checked result, with the real output of every command and a hand-checked proof for one claim. It is the fastest way to see what a certificate actually is. `docs/language.md` is the grammar and the restrictions; `docs/certificates.md` is the format and the Farkas rule.
 
+For scripts, `pcc run examples/sum.pcc --json` writes one object to stdout:
+
+```json
+{"value": 10, "steps": 100, "output": ["10"]}
+```
+
+`output` contains the lines printed by the program. On a runtime trap, the command
+writes only `{"error": "..."}` and exits with status 1, even if the program already
+printed something. Without `--json`, output still streams as the program runs.
+
 ## Use it in your CI
 
 The repository ships a composite GitHub Action. It installs `pcc-lab`, runs `pcc verify` over the `.pcc` files you name, and fails the job when a claim does not go through:

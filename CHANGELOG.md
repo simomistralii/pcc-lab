@@ -4,6 +4,23 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-28
+
+A read-only comparison of two certificates, contributed from outside. No change
+to the language, the certificate format or the trusted base.
+
+- **`pcc diff OLD NEW` compares two certificate documents by claim ID**: it
+  prints a warning first when the two source hashes differ, then the removed,
+  added and changed claims in claim-ID order, with the old and new goal, any
+  change to the premises, and a note when another claim field changed. Claim
+  list order does not matter. It exits 0 only when the source hashes and the
+  claim objects match, 1 when they differ, and 2 when a document cannot be read
+  or fails shape validation. It reads no source file, calls neither the verifier
+  nor the checker, relaxes no validation and makes no decision about whether any
+  proof is valid; its own output says it is a comparison, not verification.
+  Contributed by [@senarais](https://github.com/senarais) in
+  [#16](https://github.com/simomistralii/pcc-lab/pull/16) against issue #6.
+
 ## [0.6.0] - 2026-12-27
 
 A code frame under every failed claim, contributed from outside. No change to

@@ -282,3 +282,112 @@ def test_explain_claim_missing_lists_ids(capsys, json_flag):
     assert "nope" in result.err
     for claim_id in ids:
         assert claim_id in result.err
+
+
+def test_diff_identical_and_changed_programs(tmp_path, capsys):
+    source = tmp_path / "walkthrough.pcc"
+    original = (EXAMPLES / "walkthrough.pcc").read_text()
+    source.write_text(original)
+    old = tmp_path / "old.json"
+    new = tmp_path / "new.json"
+    assert main(["verify", str(source), "-o", str(old)]) == 0
+    assert main(["verify", str(source), "-o", str(new)]) == 0
+    capsys.readouterr()
+    assert main(["diff", str(old), str(new)]) == 0
+    out = capsys.readouterr().out
+    assert "removed:\n  (none)" in out
+    assert "added:\n  (none)" in out
+    assert "changed:\n  (none)" in out
+    assert "not proof verification" in out
+
+    source.write_text(original.replace("requires n >= 0", "requires n >= 1"))
+    assert main(["verify", str(source), "-o", str(new)]) == 0
+    capsys.readouterr()
+    source.unlink()  # diff has only the two JSON documents, not the source.
+    before = {c["id"]: c for c in json.loads(old.read_text())["claims"]}
+    after = {c["id"]: c for c in json.loads(new.read_text())["claims"]}
+    changed = {
+        i for i in before.keys() & after.keys()
+        if before[i]["premises"] != after[i]["premises"]
+    }
+    assert changed
+    assert main(["diff", str(old), str(new)]) == 1
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].startswith("different source hashes")
+    assert "premises changed" in out
+    assert all(f"  {i}:" in out for i in changed)
+
+
+def test_diff_document_order_and_other_claim_fields(tmp_path, capsys):
+    old = tmp_path / "old.json"
+    new = tmp_path / "new.json"
+    assert main(["verify", str(EXAMPLES / "walkthrough.pcc"), "-o", str(old)]) == 0
+    payload = json.loads(old.read_text())
+    payload["claims"].reverse()
+    new.write_text(json.dumps(payload))
+    capsys.readouterr()
+    assert main(["diff", str(old), str(new)]) == 0
+    capsys.readouterr()
+
+    claim = payload["claims"][0]
+    claim["detail"] = "different document metadata"
+    new.write_text(json.dumps(payload))
+    assert main(["diff", str(old), str(new)]) == 1
+    out = capsys.readouterr().out
+    assert f"  {claim['id']}:" in out and "other claim fields changed" in out
+
+
+def test_diff_added_removed_and_different_hash(tmp_path, capsys):
+    old = tmp_path / "old.json"
+    new = tmp_path / "new.json"
+    assert main(["verify", str(EXAMPLES / "walkthrough.pcc"), "-o", str(old)]) == 0
+    payload = json.loads(old.read_text())
+    # Compare document fields only. These are not claims of a valid proof.
+    removed = payload["claims"].pop()
+    added = dict(removed, id="synthetic-added")
+    payload["claims"].append(added)
+    new.write_text(json.dumps(payload))
+    capsys.readouterr()
+    assert main(["diff", str(old), str(new)]) == 1
+    out = capsys.readouterr().out
+    assert f"removed:\n  {removed['id']}" in out
+    assert "added:\n  synthetic-added" in out
+    assert "changed:\n  (none)" in out
+
+    payload = json.loads(old.read_text())
+    payload["source"]["sha256"] = "1" * 64
+    new.write_text(json.dumps(payload))
+    assert main(["diff", str(old), str(new)]) == 1
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].startswith("different source hashes")
+    assert "changed:\n  (none)" in out
+
+
+@pytest.mark.parametrize("contents", ["{", "{}", "[]"])
+def test_diff_invalid_document(tmp_path, capsys, contents):
+    valid = tmp_path / "valid.json"
+    invalid = tmp_path / "bad.json"
+    assert main(["verify", str(EXAMPLES / "walkthrough.pcc"), "-o", str(valid)]) == 0
+    invalid.write_text(contents)
+    capsys.readouterr()
+    assert main(["diff", str(valid), str(invalid)]) == 2
+    output = capsys.readouterr()
+    assert "error:" in output.err and str(invalid) in output.err
+    assert not output.out
+
+
+def test_compare_certificates_is_pure_and_checks_exact_field_types(tmp_path, capsys):
+    from pcc.certificate import validate_shape
+    from pcc.diff import compare_certificates
+
+    cert = tmp_path / "example.json"
+    assert main(["verify", str(EXAMPLES / "walkthrough.pcc"), "-o", str(cert)]) == 0
+    capsys.readouterr()
+    old = validate_shape(json.loads(cert.read_text()))
+    new = validate_shape(json.loads(cert.read_text()))
+    new["claims"][0]["line"] = float(new["claims"][0]["line"])
+    before = json.dumps([old, new], sort_keys=True)
+    same, lines = compare_certificates(old, new)
+    assert not same
+    assert "    other claim fields changed" in lines
+    assert json.dumps([old, new], sort_keys=True) == before

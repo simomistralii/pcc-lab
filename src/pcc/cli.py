@@ -1,4 +1,4 @@
-"""Command line interface: verify, check, run, compile, explain."""
+"""Command line interface: verify, check, diff, run, compile, explain."""
 
 from __future__ import annotations
 
@@ -10,9 +10,11 @@ from io import StringIO
 from pathlib import Path
 
 from . import __version__
+from .certificate import validate_shape
 from .checker import check_certificate
 from .codegen import compile_program
-from .errors import PCCError, Trap
+from .diff import compare_certificates
+from .errors import CheckError, PCCError, Trap
 from .parser import parse_file
 from .types import typecheck
 from .vcgen import generate
@@ -44,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--json", action="store_true")
     p_check.add_argument("--quiet", action="store_true", help="suppress successful text output")
     p_check.set_defaults(func=cmd_check)
+
+    p_diff = sub.add_parser("diff", help="compare certificate documents, not verify proofs")
+    p_diff.add_argument("old")
+    p_diff.add_argument("new")
+    p_diff.set_defaults(func=cmd_diff)
 
     p_run = sub.add_parser("run", help="compile and run a program")
     p_run.add_argument("file")
@@ -202,6 +209,24 @@ def cmd_check(args: argparse.Namespace) -> int:
     elif not args.quiet or not report.ok:
         print(report.render())
     return EXIT_OK if report.ok else EXIT_FAILED
+
+
+def cmd_diff(args: argparse.Namespace) -> int:
+    certificates = []
+    for path in (args.old, args.new):
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            return _cannot_read(path, exc)
+        try:
+            certificates.append(validate_shape(json.loads(text)))
+        except json.JSONDecodeError as exc:
+            return _fail(f"{path}: the certificate is not valid JSON: {exc}")
+        except CheckError as exc:
+            return _fail(f"{path}: {exc.render()}")
+    same, lines = compare_certificates(*certificates)
+    print("\n".join(lines))
+    return EXIT_OK if same else EXIT_FAILED
 
 
 def cmd_run(args: argparse.Namespace) -> int:

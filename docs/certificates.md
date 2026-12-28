@@ -138,3 +138,14 @@ Every part of a certificate is load-bearing:
 - change the source by one byte and the hash no longer matches.
 
 `tests/test_checker.py` has a test for each of those.
+
+### Comparing two certificate documents
+
+`pcc diff OLD NEW` compares two shape-validated JSON certificate documents by
+claim ID. It lists removed, added and changed claims, including changes to goals
+and premises, and flags changes to any other claim fields. Claim list order does
+not matter. Exit status 0 means the source hashes and claim objects are equal,
+1 means they differ, and 2 means an input could not be read or failed shape
+validation. Different source hashes are reported because claim IDs may refer to
+different programs. The comparison does not check source files, proofs or
+certificate validity; use `pcc check` for verification.
